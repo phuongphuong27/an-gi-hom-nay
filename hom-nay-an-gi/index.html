@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vòng Quay Ăn Gì - Menu Random</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #e2e8f0; /* Slate 200 */
+        }
+        .wheel-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 350px;
+            margin: 0 auto;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+        .pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; 
+            height: 0; 
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 25px solid #f43f5e;
+            z-index: 10;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+        }
+        .shine {
+            position: relative;
+            overflow: hidden;
+        }
+        .shine::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0) 100%);
+            transform: skewX(-25deg);
+            animation: shine 3s infinite;
+        }
+        @keyframes shine {
+            100% { left: 200%; }
+        }
+        .list-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .list-scroll::-webkit-scrollbar-track {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        .list-scroll::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        .list-scroll::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-6 px-4">
+
+    <!-- Header -->
+    <header class="text-center mb-10 w-full max-w-6xl">
+        <h1 class="text-3xl md:text-5xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-blue-400 to-purple-400 filter drop-shadow-lg">
+            Hôm Nay Ăn Gì?
+        </h1>
+        <p class="text-slate-400 mb-8 font-medium">Lưu trữ trên thiết bị của bạn</p>
+        
+        <button onclick="spinAll()" id="btn-spin-all" class="shine bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xl px-12 py-4 rounded-full shadow-[0_0_20px_rgba(139,92,246,0.5)] transform transition hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed border border-indigo-400/30">
+            🎲 QUAY TẤT CẢ!
+        </button>
+    </header>
+
+    <!-- Grid Container for 3 Wheels -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 w-full max-w-7xl px-2">
+        
+        <!-- Wheel 1: Canh -->
+        <div class="bg-slate-800 p-5 rounded-2xl shadow-xl border border-slate-700 flex flex-col relative overflow-hidden group">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-teal-400 to-emerald-500"></div>
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-2xl font-bold text-teal-400">🥣 Món Canh</h2>
+                <button onclick="resetDefault('canh')" class="text-xs text-slate-500 hover:text-teal-400 underline">Reset gốc</button>
+            </div>
+            
+            <div class="wheel-wrapper mb-6">
+                <div class="pointer" style="border-top-color: #14b8a6;"></div>
+                <canvas id="canvas-canh" width="600" height="600"></canvas>
+            </div>
+
+            <div id="result-canh" class="h-16 flex items-center justify-center mb-4 text-center bg-slate-900/50 rounded-xl border border-slate-700/50 backdrop-blur-sm">
+                <span class="text-slate-500 italic text-sm">Chờ quay...</span>
+            </div>
+
+            <button onclick="spinCategory('canh')" id="btn-canh" class="w-full py-3 bg-teal-900/30 text-teal-400 border border-teal-500/30 rounded-xl font-bold hover:bg-teal-500 hover:text-white transition-all shadow-lg shadow-teal-900/20 mb-5">
+                Quay Món Canh
+            </button>
+
+            <!-- Manage List -->
+            <details class="mt-auto border-t border-slate-700 pt-3">
+                <summary class="cursor-pointer text-sm font-semibold text-slate-500 hover:text-teal-400 mb-3 transition-colors flex justify-between items-center">
+                    Danh sách món <span id="count-canh" class="bg-slate-700 px-2 py-0.5 rounded-full text-xs text-white">0</span>
+                </summary>
+                <div class="flex gap-2 mb-3">
+                    <input type="text" id="input-canh" placeholder="Thêm canh..." class="w-full text-sm border border-slate-600 rounded-lg px-3 py-2 bg-slate-900 text-white placeholder-slate-500 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                    <button onclick="addItem('canh')" class="bg-teal-600 text-white text-sm px-4 rounded-lg hover:bg-teal-500 font-bold shadow-lg">+</button>
+                </div>
+                <div id="list-canh" class="list-scroll h-32 overflow-y-auto text-xs text-slate-300 space-y-1 pr-1"></div>
+            </details>
+        </div>
+
+        <!-- Wheel 2: Mặn -->
+        <div class="bg-slate-800 p-5 rounded-2xl shadow-xl border border-slate-700 flex flex-col relative overflow-hidden group">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-400 to-orange-500"></div>
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-2xl font-bold text-rose-400">🍖 Món Mặn</h2>
+                <button onclick="resetDefault('man')" class="text-xs text-slate-500 hover:text-rose-400 underline">Reset gốc</button>
+            </div>
+            
+            <div class="wheel-wrapper mb-6">
+                <div class="pointer" style="border-top-color: #f43f5e;"></div>
+                <canvas id="canvas-man" width="600" height="600"></canvas>
+            </div>
+
+            <div id="result-man" class="h-16 flex items-center justify-center mb-4 text-center bg-slate-900/50 rounded-xl border border-slate-700/50 backdrop-blur-sm">
+                <span class="text-slate-500 italic text-sm">Chờ quay...</span>
+            </div>
+
+            <button onclick="spinCategory('man')" id="btn-man" class="w-full py-3 bg-rose-900/30 text-rose-400 border border-rose-500/30 rounded-xl font-bold hover:bg-rose-500 hover:text-white transition-all shadow-lg shadow-rose-900/20 mb-5">
+                Quay Món Mặn
+            </button>
+
+            <!-- Manage List -->
+            <details class="mt-auto border-t border-slate-700 pt-3">
+                <summary class="cursor-pointer text-sm font-semibold text-slate-500 hover:text-rose-400 mb-3 transition-colors flex justify-between items-center">
+                    Danh sách món <span id="count-man" class="bg-slate-700 px-2 py-0.5 rounded-full text-xs text-white">0</span>
+                </summary>
+                <div class="flex gap-2 mb-3">
+                    <input type="text" id="input-man" placeholder="Thêm món mặn..." class="w-full text-sm border border-slate-600 rounded-lg px-3 py-2 bg-slate-900 text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500">
+                    <button onclick="addItem('man')" class="bg-rose-600 text-white text-sm px-4 rounded-lg hover:bg-rose-500 font-bold shadow-lg">+</button>
+                </div>
+                <div id="list-man" class="list-scroll h-32 overflow-y-auto text-xs text-slate-300 space-y-1 pr-1"></div>
+            </details>
+        </div>
+
+        <!-- Wheel 3: Xào -->
+        <div class="bg-slate-800 p-5 rounded-2xl shadow-xl border border-slate-700 flex flex-col relative overflow-hidden group">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-400 to-yellow-500"></div>
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-2xl font-bold text-amber-400">🥬 Món Xào</h2>
+                <button onclick="resetDefault('xao')" class="text-xs text-slate-500 hover:text-amber-400 underline">Reset gốc</button>
+            </div>
+            
+            <div class="wheel-wrapper mb-6">
+                <div class="pointer" style="border-top-color: #fbbf24;"></div>
+                <canvas id="canvas-xao" width="600" height="600"></canvas>
+            </div>
+
+            <div id="result-xao" class="h-16 flex items-center justify-center mb-4 text-center bg-slate-900/50 rounded-xl border border-slate-700/50 backdrop-blur-sm">
+                <span class="text-slate-500 italic text-sm">Chờ quay...</span>
+            </div>
+
+            <button onclick="spinCategory('xao')" id="btn-xao" class="w-full py-3 bg-amber-900/30 text-amber-400 border border-amber-500/30 rounded-xl font-bold hover:bg-amber-500 hover:text-white transition-all shadow-lg shadow-amber-900/20 mb-5">
+                Quay Món Xào
+            </button>
+
+            <!-- Manage List -->
+            <details class="mt-auto border-t border-slate-700 pt-3">
+                <summary class="cursor-pointer text-sm font-semibold text-slate-500 hover:text-amber-400 mb-3 transition-colors flex justify-between items-center">
+                    Danh sách món <span id="count-xao" class="bg-slate-700 px-2 py-0.5 rounded-full text-xs text-white">0</span>
+                </summary>
+                <div class="flex gap-2 mb-3">
+                    <input type="text" id="input-xao" placeholder="Thêm món xào..." class="w-full text-sm border border-slate-600 rounded-lg px-3 py-2 bg-slate-900 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+                    <button onclick="addItem('xao')" class="bg-amber-600 text-white text-sm px-4 rounded-lg hover:bg-amber-500 font-bold shadow-lg">+</button>
+                </div>
+                <div id="list-xao" class="list-scroll h-32 overflow-y-auto text-xs text-slate-300 space-y-1 pr-1"></div>
+            </details>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA ---
+        const defaultData = {
+            canh: [
+                "Canh mướp lạc", "Canh mướp mồng tơi", "Canh khoai sọ", "Canh su hào", 
+                "Canh khoai từ", "Canh chuối sườn", "Canh mướp ốc", "Canh chuối ốc", 
+                "Canh chua cá diêu hồng", "Canh giấm mẻ rau muống", "Canh cà chua trứng", 
+                "Canh cua rau đay", "Canh cua rau muống", "Canh rau lang tỏi/nghêu", 
+                "Rau củ luộc", "Canh mướp đắng", "Canh cải cúc", "Canh cải thảo", 
+                "Canh su su nghêu", "Canh bầu hến", "Canh bí tép", "Canh khế tép", 
+                "Canh bắp cải", "Canh cà chua rau diếp"
+            ],
+            xao: [
+                "Rau muống xào", "Rau lang xào", "Bầu su su xào", "Su su xào bò", 
+                "Bắp non đọt bầu xào bò", "Súp lơ xào bò"
+            ],
+            man: [
+                "Thịt rang", "Cá kho", "Tôm nhỏ nướng", "Cá hấp", "Cá xào dưa chua", 
+                "Cá chiên", "Tôm chiên bột", "Thịt/cá viên", "Trứng", "Gà rang", 
+                "Vịt rang", "Bò xào", "Tôm rang thịt", "Cá nấu cà", "Cá sốt cà chua", 
+                "Đậu hủ sốt cà", "Đậu hủ rán", "Chả giò", "Gỏi tai heo dưa leo", 
+                "Thịt kho hột vịt", "Bò kho", "Thịt đông", "Đậu hủ nhồi thịt", 
+                "Gà/vịt/thịt luộc", "Hột vịt lộn", "Thịt chó", "Giã cày"
+            ]
+        };
+
+        const STORAGE_KEY = 'vong_quay_an_gi_v1';
+        
+        // Colors
+        const palettes = {
+            canh: ['#14b8a6', '#2dd4bf', '#5eead4', '#99f6e4', '#0d9488'], 
+            man: ['#f43f5e', '#fb7185', '#fda4af', '#e11d48', '#be123c'],   
+            xao: ['#f59e0b', '#fbbf24', '#fcd34d', '#d97706', '#b45309']    
+        };
+
+        // App State
+        let wheels = {
+            canh: { rotation: 0, isSpinning: false, items: [] },
+            man: { rotation: 0, isSpinning: false, items: [] },
+            xao: { rotation: 0, isSpinning: false, items: [] }
+        };
+
+        function init() {
+            loadFromStorage();
+            ['canh', 'man', 'xao'].forEach(cat => {
+                updateListUI(cat);
+                drawWheel(cat);
+                
+                // Add Enter key listener
+                document.getElementById(`input-${cat}`).addEventListener('keypress', function (e) {
+                    if (e.key === 'Enter') addItem(cat);
+                });
+            });
+        }
+
+        // --- STORAGE LOGIC ---
+        function loadFromStorage() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                const parsed = JSON.parse(stored);
+                // Map stored items to runtime wheel objects
+                wheels.canh.items = parsed.canh || defaultData.canh;
+                wheels.man.items = parsed.man || defaultData.man;
+                wheels.xao.items = parsed.xao || defaultData.xao;
+            } else {
+                // First run
+                resetAllToDefault();
+            }
+        }
+
+        function saveToStorage() {
+            const dataToSave = {
+                canh: wheels.canh.items,
+                man: wheels.man.items,
+                xao: wheels.xao.items
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+        }
+
+        function resetAllToDefault() {
+            wheels.canh.items = [...defaultData.canh];
+            wheels.man.items = [...defaultData.man];
+            wheels.xao.items = [...defaultData.xao];
+            saveToStorage();
+        }
+
+        // --- GLOBAL ACTIONS ---
+        window.resetDefault = function(cat) {
+            if(confirm('Bạn có chắc muốn khôi phục danh sách gốc cho mục này không?')) {
+                wheels[cat].items = [...defaultData[cat]];
+                saveToStorage();
+                updateListUI(cat);
+                drawWheel(cat);
+            }
+        }
+
+        window.addItem = function(cat) {
+            const input = document.getElementById(`input-${cat}`);
+            const val = input.value.trim();
+            if (!val) return;
+
+            wheels[cat].items.push(val);
+            saveToStorage(); // Auto save
+            
+            input.value = '';
+            updateListUI(cat);
+            drawWheel(cat);
+        }
+
+        window.removeItem = function(cat, index) {
+            if (wheels[cat].isSpinning) return;
+            wheels[cat].items.splice(index, 1);
+            saveToStorage(); // Auto save
+            
+            updateListUI(cat);
+            drawWheel(cat);
+        }
+
+        // --- UI & DRAWING ---
+        function updateListUI(cat) {
+            const listEl = document.getElementById(`list-${cat}`);
+            const countEl = document.getElementById(`count-${cat}`);
+            const items = wheels[cat].items;
+            
+            countEl.innerText = items.length;
+            
+            listEl.innerHTML = items.map((item, idx) => `
+                <div class="flex justify-between items-center bg-slate-700/50 px-2 py-1.5 rounded border border-slate-600 hover:border-slate-500 transition-colors">
+                    <span class="text-slate-200">${idx+1}. ${item}</span>
+                    <button onclick="removeItem('${cat}', ${idx})" class="text-slate-500 hover:text-red-400 font-bold ml-2 px-1 transition-colors">×</button>
+                </div>
+            `).join('');
+        }
+
+        function drawWheel(cat) {
+            const canvas = document.getElementById(`canvas-${cat}`);
+            const ctx = canvas.getContext('2d');
+            const items = wheels[cat].items;
+            const palette = palettes[cat];
+            const rotation = wheels[cat].rotation;
+
+            if (items.length === 0) {
+                ctx.clearRect(0,0, canvas.width, canvas.height);
+                ctx.save();
+                ctx.translate(canvas.width/2, canvas.height/2);
+                ctx.fillStyle = "#64748b";
+                ctx.font = "16px Quicksand";
+                ctx.textAlign = "center";
+                ctx.fillText("Chưa có món nào", 0, 0);
+                ctx.restore();
+                return;
+            }
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2 - 10;
+            const step = (2 * Math.PI) / items.length;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(rotation);
+
+            for (let i = 0; i < items.length; i++) {
+                const startAngle = i * step - Math.PI / 2;
+                const endAngle = (i + 1) * step - Math.PI / 2;
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, radius, startAngle, endAngle);
+                ctx.fillStyle = palette[i % palette.length];
+                ctx.fill();
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = "#1e293b";
+                ctx.stroke();
+
+                ctx.save();
+                ctx.rotate(startAngle + step / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#0f172a"; 
+                const fontSize = items.length > 20 ? 14 : (items.length > 12 ? 18 : 22);
+                ctx.font = `bold ${fontSize}px Quicksand`;
+
+                let text = items[i];
+                const maxLen = items.length > 20 ? 12 : 16;
+                if (text.length > maxLen) text = text.substring(0, maxLen) + '...';
+
+                ctx.fillText(text, radius - 20, 8);
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        // --- SPIN LOGIC ---
+        window.spinCategory = function(cat) {
+            if (wheels[cat].isSpinning || wheels[cat].items.length === 0) return;
+
+            const wheelObj = wheels[cat];
+            wheelObj.isSpinning = true;
+            
+            const btn = document.getElementById(`btn-${cat}`);
+            btn.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            document.getElementById(`result-${cat}`).innerHTML = '<span class="text-teal-400 text-sm animate-pulse">Đang quay...</span>';
+            
+            const minSpins = 4;
+            const extraDegrees = Math.floor(Math.random() * 360);
+            const totalRotation = ((minSpins * 360) + extraDegrees) * (Math.PI / 180);
+            
+            const startRot = wheelObj.rotation % (2 * Math.PI);
+            const duration = 3000 + Math.random() * 1000;
+            const startTime = performance.now();
+
+            function animate(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+
+                wheelObj.rotation = startRot + (totalRotation * ease);
+                drawWheel(cat);
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    finishSpin(cat, wheelObj.rotation);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function finishSpin(cat, finalRad) {
+            const wheelObj = wheels[cat];
+            wheelObj.isSpinning = false;
+            const btn = document.getElementById(`btn-${cat}`);
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            
+            // Check spin all
+            const anySpinning = Object.values(wheels).some(w => w.isSpinning);
+            if (!anySpinning) {
+                document.getElementById('btn-spin-all').disabled = false;
+            }
+
+            const items = wheelObj.items;
+            const step = (2 * Math.PI) / items.length;
+            const normalizedRad = finalRad % (2 * Math.PI);
+            const winningIndex = Math.floor(((2 * Math.PI) - (normalizedRad % (2 * Math.PI))) / step) % items.length;
+            const winner = items[winningIndex];
+
+            const colorClass = cat === 'canh' ? 'text-teal-400' : (cat === 'man' ? 'text-rose-400' : 'text-amber-400');
+
+            document.getElementById(`result-${cat}`).innerHTML = `
+                <div class="animate-bounce">
+                    <span class="${colorClass} font-bold text-xl block leading-tight drop-shadow-md">${winner}</span>
+                </div>
+            `;
+        }
+
+        window.spinAll = function() {
+            const btn = document.getElementById('btn-spin-all');
+            if (btn.disabled) return;
+            btn.disabled = true;
+
+            setTimeout(() => window.spinCategory('canh'), 0);
+            setTimeout(() => window.spinCategory('man'), 200);
+            setTimeout(() => window.spinCategory('xao'), 400);
+        }
+
+        // Start
+        init();
+
+    </script>
+</body>
+</html>
